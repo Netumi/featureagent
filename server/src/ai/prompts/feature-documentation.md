@@ -26,7 +26,11 @@ Return a valid JSON object matching the following structure (do not wrap in mark
   "keyDecisions": ["string", ...]
 }
 
+
+
 # Input Data
 Feature Idea: {{featureIdea}}
 Additional Context: {{additionalContext}}
 Screenshot Analysis: {{screenshotAnalysis}}
+
+

@@ -11,7 +11,7 @@ const router = Router();
 // Get list of prompts
 router.get('/prompts', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const prompts = promptLoader.listPrompts();
+    const prompts = await promptLoader.listPrompts();
     res.json({ success: true, prompts });
   } catch (error) {
     next(error);
@@ -22,7 +22,7 @@ router.get('/prompts', async (req: Request, res: Response, next: NextFunction) =
 router.get('/prompts/:filename', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const filename = req.params.filename;
-    const content = promptLoader.getPromptContent(filename);
+    const content = await promptLoader.getPromptContent(filename);
     res.json({ success: true, filename, content });
   } catch (error) {
     next(error);
@@ -37,7 +37,7 @@ router.put('/prompts/:filename', async (req: Request, res: Response, next: NextF
     if (typeof content !== 'string') {
       return res.status(400).json({ success: false, error: 'Content string is required.' });
     }
-    promptLoader.savePromptContent(filename, content);
+    await promptLoader.savePromptContent(filename, content);
     res.json({ success: true, filename });
   } catch (error) {
     next(error);

@@ -28,7 +28,7 @@ export class MockupService {
     screenshotAnalysis: string,
     images?: { path: string; mimetype: string }[]
   ): Promise<MockupResult> {
-    const prompt = promptLoader.loadPrompt('mockup-generation.md', {
+    const prompt = await promptLoader.loadPrompt('mockup-generation.md', {
       featureName: doc.featureName,
       featureDescription: doc.featureDescription,
       documentationSummary: JSON.stringify({
@@ -55,7 +55,7 @@ export class MockupService {
     instruction: string,
     featureContext: string
   ): Promise<MockupResult> {
-    const prompt = promptLoader.loadPrompt('mockup-editing.md', {
+    const prompt = await promptLoader.loadPrompt('mockup-editing.md', {
       existingTsx,
       existingCss: existingCss || '',
       instruction,

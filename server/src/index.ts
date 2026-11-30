@@ -5,6 +5,7 @@ import path from 'path';
 import { apiRoutes } from './routes/api.routes';
 import { errorHandler } from './middleware/error.middleware';
 
+dotenv.config({ path: path.join(__dirname, '../env.local'), override: true });
 dotenv.config({ override: true });
 
 const app = express();

@@ -51,7 +51,7 @@ const DOCUMENTATION_JSON_SCHEMA = {
 export class DocumentationService {
   public async analyzeScreenshots(images: { path: string; mimetype: string }[]): Promise<string> {
     if (!images || images.length === 0) return 'Brak zrzutów ekranu.';
-    const prompt = promptLoader.loadPrompt('screenshot-analysis.md');
+    const prompt = await promptLoader.loadPrompt('screenshot-analysis.md');
     const result = await geminiService.generateText(prompt, images);
     return result;
   }
@@ -70,7 +70,7 @@ export class DocumentationService {
       }
     }
 
-    const prompt = promptLoader.loadPrompt('feature-documentation.md', {
+    const prompt = await promptLoader.loadPrompt('feature-documentation.md', {
       featureIdea,
       additionalContext: additionalContext || 'Brak dodatkowego kontekstu.',
       screenshotAnalysis
@@ -88,7 +88,7 @@ export class DocumentationService {
     existingDocumentation: DocumentationData,
     instruction: string
   ): Promise<DocumentationData> {
-    const prompt = promptLoader.loadPrompt('documentation-editing.md', {
+    const prompt = await promptLoader.loadPrompt('documentation-editing.md', {
       existingDocumentation: JSON.stringify(existingDocumentation, null, 2),
       instruction
     });
@@ -105,7 +105,7 @@ export class DocumentationService {
     sectionKey: string,
     existingDocumentation: DocumentationData
   ): Promise<any> {
-    const prompt = promptLoader.loadPrompt('section-regeneration.md', {
+    const prompt = await promptLoader.loadPrompt('section-regeneration.md', {
       sectionKey,
       existingDocumentation: JSON.stringify(existingDocumentation, null, 2)
     });
