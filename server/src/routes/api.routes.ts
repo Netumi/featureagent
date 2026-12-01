@@ -5,6 +5,7 @@ import { mockupService } from '../ai/services/mockup.service';
 import { promptLoader } from '../ai/services/prompt-loader.service';
 import { generateDocSchema, editDocSchema, regenerateSectionSchema, editMockupSchema } from '../schemas/feature.schema';
 import { ExportUtil } from '../utils/export.util';
+import { dbService } from '../services/db.service';
 
 const router = Router();
 
@@ -72,11 +73,71 @@ router.post('/generate-documentation', upload.array('screenshots', 5), async (re
       mockup = await mockupService.generateMockup(documentation, screenshotAnalysis, images, apiKey);
     }
 
+    // Save to history automatically
+    if (apiKey) {
+      try {
+        const title = documentation.featureName || body.featureIdea.slice(0, 60);
+        await dbService.saveHistory(apiKey, title, documentation, mockup);
+      } catch (err) {
+        console.error('Error saving history:', err);
+      }
+    }
+
     res.json({
       success: true,
       documentation,
       mockup
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get History List
+router.get('/history', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
+    if (!apiKey) {
+      return res.status(401).json({ success: false, error: 'API key is required.' });
+    }
+    const history = await dbService.getHistoryList(apiKey);
+    res.json({ success: true, history });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get Single History Item
+router.get('/history/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
+    if (!apiKey) {
+      return res.status(401).json({ success: false, error: 'API key is required.' });
+    }
+    const historyId = parseInt(req.params.id, 10);
+    const item = await dbService.getHistoryItem(apiKey, historyId);
+    if (!item) {
+      return res.status(404).json({ success: false, error: 'History item not found.' });
+    }
+    res.json({ success: true, item });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Delete History Item
+router.delete('/history/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
+    if (!apiKey) {
+      return res.status(401).json({ success: false, error: 'API key is required.' });
+    }
+    const historyId = parseInt(req.params.id, 10);
+    const deleted = await dbService.deleteHistoryItem(apiKey, historyId);
+    if (!deleted) {
+      return res.status(404).json({ success: false, error: 'History item not found.' });
+    }
+    res.json({ success: true });
   } catch (error) {
     next(error);
   }

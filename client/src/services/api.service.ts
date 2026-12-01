@@ -143,5 +143,32 @@ export const apiService = {
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.error || 'Błąd zapisu promptu.');
+  },
+
+  async getHistory(): Promise<Array<{ id: number; title: string; createdAt: string }>> {
+    const res = await fetch(getApiUrl('/api/history'), {
+      headers: getHeaders(true)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Błąd pobierania historii.');
+    return data.history;
+  },
+
+  async getHistoryItem(id: number): Promise<{ id: number; title: string; documentation: DocumentationData; mockup: MockupData | null; createdAt: string }> {
+    const res = await fetch(getApiUrl(`/api/history/${id}`), {
+      headers: getHeaders(true)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Błąd pobierania elementu historii.');
+    return data.item;
+  },
+
+  async deleteHistory(id: number): Promise<void> {
+    const res = await fetch(getApiUrl(`/api/history/${id}`), {
+      method: 'DELETE',
+      headers: getHeaders(true)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Błąd usuwania elementu historii.');
   }
 };

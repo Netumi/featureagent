@@ -8,8 +8,12 @@ import { errorHandler } from './middleware/error.middleware';
 dotenv.config({ path: path.join(__dirname, '../env.local'), override: true });
 dotenv.config({ override: true });
 
+import { dbService } from './services/db.service';
+
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+dbService.initDatabase();
 
 app.use(cors({
   origin: process.env.CLIENT_URL || '*',

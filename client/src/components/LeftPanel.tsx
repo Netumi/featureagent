@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Sparkles, X, MessageSquare, Settings } from 'lucide-react';
+import { Upload, Sparkles, X, MessageSquare, Settings, Clock } from 'lucide-react';
 
 interface LeftPanelProps {
   onGenerate: (featureIdea: string, additionalContext: string, generateMockup: boolean, screenshots: File[]) => void;
   onAiEditDoc: (instruction: string) => void;
   onAiEditMockup: (instruction: string) => void;
   onOpenSettings: () => void;
+  onOpenHistory: () => void;
   isLoading: boolean;
   hasDocumentation: boolean;
   hasMockup: boolean;
@@ -16,6 +17,7 @@ export const LeftPanel: React.FC<LeftPanelProps> = ({
   onAiEditDoc,
   onAiEditMockup,
   onOpenSettings,
+  onOpenHistory,
   isLoading,
   hasDocumentation,
   hasMockup
@@ -232,15 +234,23 @@ export const LeftPanel: React.FC<LeftPanelProps> = ({
         </div>
       )}
 
-      {/* Settings Button in Bottom Left Corner */}
-      <div className="pt-2 mt-auto border-t border-gray-200">
+      {/* Settings & History Buttons in Bottom Left Corner */}
+      <div className="pt-2 mt-auto border-t border-gray-200 flex items-center gap-2">
         <button
           type="button"
           onClick={onOpenSettings}
-          className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 text-xs cursor-pointer shadow-xs border border-gray-200"
+          className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 text-xs cursor-pointer shadow-xs border border-gray-200"
         >
-          <Settings className="w-4 h-4 text-gray-600" />
+          <Settings className="w-3.5 h-3.5 text-gray-600" />
           <span>Ustawienia</span>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenHistory}
+          className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 text-xs cursor-pointer shadow-xs border border-gray-200"
+        >
+          <Clock className="w-3.5 h-3.5 text-blue-600" />
+          <span>Historia</span>
         </button>
       </div>
     </div>

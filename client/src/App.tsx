@@ -4,6 +4,7 @@ import { LeftPanel } from './components/LeftPanel';
 import { DocumentationPanel } from './components/DocumentationPanel';
 import { MockupPanel } from './components/MockupPanel';
 import { SettingsModal } from './components/SettingsModal';
+import { HistoryModal } from './components/HistoryModal';
 import { LoginModal } from './components/LoginModal';
 import { DocumentationData, MockupData } from './types';
 import { apiService } from './services/api.service';
@@ -16,6 +17,7 @@ export function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   const handleLogin = (key: string) => {
     localStorage.setItem('gemini_api_key', key);
@@ -159,6 +161,7 @@ export function App() {
           onAiEditDoc={handleAiEditDoc}
           onAiEditMockup={handleAiEditMockup}
           onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenHistory={() => setIsHistoryOpen(true)}
           isLoading={isLoading}
           hasDocumentation={!!documentation}
           hasMockup={!!mockup}
@@ -185,6 +188,16 @@ export function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+      />
+
+      {/* History Modal */}
+      <HistoryModal
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        onSelect={(doc, mok) => {
+          setDocumentation(doc);
+          setMockup(mok);
+        }}
       />
 
       {/* Floating Global AI Loading Indicator */}
