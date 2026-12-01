@@ -125,5 +125,70 @@ export const dbService = {
     } finally {
       client.release();
     }
+  },
+
+  async updateHistoryMockup(apiKey: string, historyId: number, mockup: any): Promise<void> {
+    const userId = await this.getUserId(apiKey);
+    const client = await pool.connect();
+    try {
+      await client.query(
+        'UPDATE history SET mockup = $1 WHERE id = $2 AND user_id = $3',
+        [mockup ? JSON.stringify(mockup) : null, historyId, userId]
+      );
+    } finally {
+      client.release();
+    }
+  },
+
+  async updateHistoryDocumentation(apiKey: string, historyId: number, documentation: any): Promise<void> {
+    const userId = await this.getUserId(apiKey);
+    const client = await pool.connect();
+    try {
+      await client.query(
+        'UPDATE history SET documentation = $1 WHERE id = $2 AND user_id = $3',
+        [JSON.stringify(documentation), historyId, userId]
+      );
+    } finally {
+      client.release();
+    }
+  },
+
+  async updateHistoryDocAndMockup(apiKey: string, historyId: number, documentation?: any, mockup?: any): Promise<void> {
+    const userId = await this.getUserId(apiKey);
+    const client = await pool.connect();
+    try {
+      if (documentation && mockup !== undefined) {
+        await client.query(
+          'UPDATE history SET documentation = $1, mockup = $2 WHERE id = $3 AND user_id = $4',
+          [JSON.stringify(documentation), mockup ? JSON.stringify(mockup) : null, historyId, userId]
+        );
+      } else if (documentation) {
+        await client.query(
+          'UPDATE history SET documentation = $1 WHERE id = $2 AND user_id = $3',
+          [JSON.stringify(documentation), historyId, userId]
+        );
+      } else if (mockup !== undefined) {
+        await client.query(
+          'UPDATE history SET mockup = $1 WHERE id = $2 AND user_id = $3',
+          [mockup ? JSON.stringify(mockup) : null, historyId, userId]
+        );
+      }
+    } finally {
+      client.release();
+    }
+  },
+
+  async getLatestHistoryId(apiKey: string): Promise<number | null> {
+    const userId = await this.getUserId(apiKey);
+    const client = await pool.connect();
+    try {
+      const res = await client.query(
+        'SELECT id FROM history WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1',
+        [userId]
+      );
+      return res.rows.length > 0 ? res.rows[0].id : null;
+    } finally {
+      client.release();
+    }
   }
 };

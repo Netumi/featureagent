@@ -33,9 +33,15 @@ export class MockupService {
       featureName: doc.featureName,
       featureDescription: doc.featureDescription,
       documentationSummary: JSON.stringify({
+        featureDescription: doc.featureDescription,
+        assumptions: doc.assumptions,
+        dependencies: doc.dependencies,
+        risks: doc.risks,
         userBenefits: doc.userBenefits,
-        conditions: doc.conditionsOfSatisfaction
-      }),
+        conditionsOfSatisfaction: doc.conditionsOfSatisfaction,
+        successMetrics: doc.successMetrics,
+        keyDecisions: doc.keyDecisions
+      }, null, 2),
       screenshotAnalysis: screenshotAnalysis || 'Brak zrzutów ekranu.'
     });
 
@@ -55,16 +61,19 @@ export class MockupService {
     existingCss: string,
     instruction: string,
     featureContext: string,
+    screenshotAnalysis?: string,
+    images?: { path: string; mimetype: string }[],
     apiKey?: string
   ): Promise<MockupResult> {
     const prompt = await promptLoader.loadPrompt('mockup-editing.md', {
       existingTsx,
       existingCss: existingCss || '',
       instruction,
-      featureContext
+      featureContext,
+      screenshotAnalysis: screenshotAnalysis || 'Brak zrzutów ekranu.'
     });
 
-    const rawResponse = await geminiService.generateText(prompt, undefined, {
+    const rawResponse = await geminiService.generateText(prompt, images, {
       jsonSchema: MOCKUP_JSON_SCHEMA,
       maxOutputTokens: 16384
     }, apiKey);

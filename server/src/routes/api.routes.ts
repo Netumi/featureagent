@@ -60,24 +60,14 @@ router.post('/generate-documentation', upload.array('screenshots', 5), async (re
       apiKey
     );
 
-    let mockup = null;
-    if (body.generateMockup) {
-      let screenshotAnalysis = '';
-      if (images.length > 0) {
-        try {
-          screenshotAnalysis = await documentationService.analyzeScreenshots(images, apiKey);
-        } catch (e) {
-          console.error('Screenshot analysis error:', e);
-        }
-      }
-      mockup = await mockupService.generateMockup(documentation, screenshotAnalysis, images, apiKey);
-    }
+    const mockup = null;
+    let historyId = null;
 
     // Save to history automatically
     if (apiKey) {
       try {
         const title = documentation.featureName || body.featureIdea.slice(0, 60);
-        await dbService.saveHistory(apiKey, title, documentation, mockup);
+        historyId = await dbService.saveHistory(apiKey, title, documentation, mockup);
       } catch (err) {
         console.error('Error saving history:', err);
       }
@@ -86,7 +76,8 @@ router.post('/generate-documentation', upload.array('screenshots', 5), async (re
     res.json({
       success: true,
       documentation,
-      mockup
+      mockup,
+      historyId
     });
   } catch (error) {
     next(error);
@@ -148,10 +139,71 @@ router.post('/edit-documentation', async (req: Request, res: Response, next: Nex
   try {
     const apiKey = req.headers['x-gemini-api-key'] as string;
     const body = editDocSchema.parse(req.body);
+    const historyId = req.body.historyId ? parseInt(req.body.historyId, 10) : null;
     const updatedDoc = await documentationService.editDocumentation(body.documentation, body.instruction, apiKey);
+
+    if (apiKey) {
+      try {
+        let targetId = historyId;
+        if (!targetId) {
+          targetId = await dbService.getLatestHistoryId(apiKey);
+        }
+        if (targetId) {
+          await dbService.updateHistoryDocumentation(apiKey, targetId, updatedDoc);
+        } else {
+          const title = updatedDoc.featureName || 'AI Documentation Edit';
+          targetId = await dbService.saveHistory(apiKey, title, updatedDoc, null);
+        }
+        if (!historyId) {
+          (res as any).locals.historyId = targetId;
+        }
+      } catch (err) {
+        console.error('Error updating history after doc edit:', err);
+      }
+    }
+
     res.json({
       success: true,
-      documentation: updatedDoc
+      documentation: updatedDoc,
+      historyId: historyId || (res as any).locals.historyId || null
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Update Documentation manually
+router.post('/update-documentation', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
+    const documentation = req.body.documentation;
+    const historyId = req.body.historyId ? parseInt(req.body.historyId, 10) : null;
+
+    if (!documentation) {
+      return res.status(400).json({ success: false, error: 'Documentation is required.' });
+    }
+
+    let targetHistoryId = historyId;
+    if (apiKey) {
+      try {
+        if (!targetHistoryId) {
+          targetHistoryId = await dbService.getLatestHistoryId(apiKey);
+        }
+        if (targetHistoryId) {
+          await dbService.updateHistoryDocumentation(apiKey, targetHistoryId, documentation);
+        } else {
+          const title = documentation.featureName || 'Manual Documentation Update';
+          targetHistoryId = await dbService.saveHistory(apiKey, title, documentation, null);
+        }
+      } catch (err) {
+        console.error('Error saving/updating history with manual documentation update:', err);
+      }
+    }
+
+    res.json({
+      success: true,
+      documentation,
+      historyId: targetHistoryId
     });
   } catch (error) {
     next(error);
@@ -163,11 +215,32 @@ router.post('/regenerate-section', async (req: Request, res: Response, next: Nex
   try {
     const apiKey = req.headers['x-gemini-api-key'] as string;
     const body = regenerateSectionSchema.parse(req.body);
+    const historyId = req.body.historyId ? parseInt(req.body.historyId, 10) : null;
     const updatedSectionValue = await documentationService.regenerateSection(body.sectionKey, body.documentation, apiKey);
+    const updatedDoc = {
+      ...body.documentation,
+      [body.sectionKey]: updatedSectionValue
+    };
+
+    if (apiKey) {
+      try {
+        let targetId = historyId;
+        if (!targetId) {
+          targetId = await dbService.getLatestHistoryId(apiKey);
+        }
+        if (targetId) {
+          await dbService.updateHistoryDocumentation(apiKey, targetId, updatedDoc);
+        }
+      } catch (err) {
+        console.error('Error updating history after section regeneration:', err);
+      }
+    }
+
     res.json({
       success: true,
       sectionKey: body.sectionKey,
-      sectionValue: updatedSectionValue
+      sectionValue: updatedSectionValue,
+      historyId: historyId || await dbService.getLatestHistoryId(apiKey)
     });
   } catch (error) {
     next(error);
@@ -179,6 +252,7 @@ router.post('/generate-mockup', upload.array('screenshots', 5), async (req: Requ
   try {
     const apiKey = req.headers['x-gemini-api-key'] as string;
     const documentation = req.body.documentation ? JSON.parse(req.body.documentation) : null;
+    const historyId = req.body.historyId ? parseInt(req.body.historyId, 10) : null;
     if (!documentation) {
       return res.status(400).json({ success: false, error: 'Documentation is required for mockup generation.' });
     }
@@ -192,9 +266,29 @@ router.post('/generate-mockup', upload.array('screenshots', 5), async (req: Requ
     }
 
     const mockup = await mockupService.generateMockup(documentation, screenshotAnalysis, images, apiKey);
+
+    // Save/update mockup in history
+    let targetHistoryId = historyId;
+    if (apiKey) {
+      try {
+        if (!targetHistoryId) {
+          targetHistoryId = await dbService.getLatestHistoryId(apiKey);
+        }
+        if (targetHistoryId) {
+          await dbService.updateHistoryDocAndMockup(apiKey, targetHistoryId, documentation, mockup);
+        } else {
+          const title = documentation.featureName || 'Feature Mockup';
+          targetHistoryId = await dbService.saveHistory(apiKey, title, documentation, mockup);
+        }
+      } catch (err) {
+        console.error('Error saving/updating history with mockup:', err);
+      }
+    }
+
     res.json({
       success: true,
-      mockup
+      mockup,
+      historyId: targetHistoryId
     });
   } catch (error) {
     next(error);
@@ -202,20 +296,55 @@ router.post('/generate-mockup', upload.array('screenshots', 5), async (req: Requ
 });
 
 // Edit Mockup with AI
-router.post('/edit-mockup', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/edit-mockup', upload.array('screenshots', 5), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const apiKey = req.headers['x-gemini-api-key'] as string;
-    const body = editMockupSchema.parse(req.body);
+    const existingTsx = req.body.existingTsx;
+    const existingCss = req.body.existingCss || '';
+    const instruction = req.body.instruction;
+    const featureContext = req.body.featureContext || '';
+    const historyId = req.body.historyId ? parseInt(req.body.historyId, 10) : null;
+
+    if (!existingTsx || !instruction) {
+      return res.status(400).json({ success: false, error: 'Existing TSX and instruction are required.' });
+    }
+
+    const files = req.files as Express.Multer.File[] | undefined;
+    const images = files ? files.map(f => ({ path: f.path, mimetype: f.mimetype })) : [];
+
+    let screenshotAnalysis = '';
+    if (images.length > 0) {
+      screenshotAnalysis = await documentationService.analyzeScreenshots(images, apiKey);
+    }
+
     const updatedMockup = await mockupService.editMockup(
-      body.existingTsx,
-      body.existingCss || '',
-      body.instruction,
-      body.featureContext || '',
+      existingTsx,
+      existingCss,
+      instruction,
+      featureContext,
+      screenshotAnalysis,
+      images,
       apiKey
     );
+
+    if (apiKey) {
+      try {
+        let targetId = historyId;
+        if (!targetId) {
+          targetId = await dbService.getLatestHistoryId(apiKey);
+        }
+        if (targetId) {
+          await dbService.updateHistoryMockup(apiKey, targetId, updatedMockup);
+        }
+      } catch (err) {
+        console.error('Error updating history after mockup edit:', err);
+      }
+    }
+
     res.json({
       success: true,
-      mockup: updatedMockup
+      mockup: updatedMockup,
+      historyId: historyId || await dbService.getLatestHistoryId(apiKey)
     });
   } catch (error) {
     next(error);

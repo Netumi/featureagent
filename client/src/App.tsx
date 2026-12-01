@@ -14,6 +14,7 @@ export function App() {
   const [apiKey, setApiKey] = useState<string | null>(() => localStorage.getItem('gemini_api_key'));
   const [documentation, setDocumentation] = useState<DocumentationData | null>(null);
   const [mockup, setMockup] = useState<MockupData | null>(null);
+  const [historyId, setHistoryId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -29,6 +30,7 @@ export function App() {
     setApiKey(null);
     setDocumentation(null);
     setMockup(null);
+    setHistoryId(null);
   };
 
   if (!apiKey) {
@@ -38,7 +40,6 @@ export function App() {
   const handleGenerate = async (
     featureIdea: string,
     additionalContext: string,
-    generateMockup: boolean,
     screenshots: File[]
   ) => {
     setIsLoading(true);
@@ -47,13 +48,30 @@ export function App() {
       const result = await apiService.generateDocumentation(
         featureIdea,
         additionalContext,
-        generateMockup,
         screenshots
       );
       setDocumentation(result.documentation);
-      setMockup(result.mockup);
+      setMockup(null);
+      setHistoryId(result.historyId || null);
     } catch (err: any) {
       setError(err.message || 'Wystąpił błąd podczas generowania dokumentacji.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGenerateMockup = async () => {
+    if (!documentation) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await apiService.generateMockup(documentation, [], historyId);
+      setMockup(result.mockup);
+      if (result.historyId) {
+        setHistoryId(result.historyId);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Błąd generowania makiety.');
     } finally {
       setIsLoading(false);
     }
@@ -64,8 +82,11 @@ export function App() {
     setIsLoading(true);
     setError(null);
     try {
-      const updated = await apiService.editDocumentation(documentation, instruction);
-      setDocumentation(updated);
+      const result = await apiService.editDocumentation(documentation, instruction, historyId);
+      setDocumentation(result.documentation);
+      if (result.historyId) {
+        setHistoryId(result.historyId);
+      }
     } catch (err: any) {
       setError(err.message || 'Błąd edycji dokumentacji przez AI.');
     } finally {
@@ -73,18 +94,23 @@ export function App() {
     }
   };
 
-  const handleAiEditMockup = async (instruction: string) => {
+  const handleAiEditMockup = async (instruction: string, screenshots: File[]) => {
     if (!mockup || !documentation) return;
     setIsLoading(true);
     setError(null);
     try {
-      const updated = await apiService.editMockup(
+      const result = await apiService.editMockup(
         mockup.tsxCode,
         mockup.cssCode || '',
         instruction,
-        documentation.featureDescription
+        documentation.featureDescription,
+        historyId,
+        screenshots
       );
-      setMockup(updated);
+      setMockup(result.mockup);
+      if (result.historyId) {
+        setHistoryId(result.historyId);
+      }
     } catch (err: any) {
       setError(err.message || 'Błąd edycji makiety przez AI.');
     } finally {
@@ -97,11 +123,14 @@ export function App() {
     setIsLoading(true);
     setError(null);
     try {
-      const updatedSectionValue = await apiService.regenerateSection(sectionKey, documentation);
+      const result = await apiService.regenerateSection(sectionKey, documentation, historyId);
       setDocumentation({
         ...documentation,
-        [sectionKey]: updatedSectionValue
+        [sectionKey]: result.sectionValue
       });
+      if (result.historyId) {
+        setHistoryId(result.historyId);
+      }
     } catch (err: any) {
       setError(err.message || 'Błąd regeneracji sekcji.');
     } finally {
@@ -109,17 +138,17 @@ export function App() {
     }
   };
 
-    const handleRegenerateMockup = async () => {
-    if (!documentation) return;
-    setIsLoading(true);
-    setError(null);
+
+
+  const handleUpdateDocumentation = async (newDoc: DocumentationData) => {
+    setDocumentation(newDoc);
     try {
-      const newMockup = await apiService.generateMockup(documentation, []);
-      setMockup(newMockup);
+      const result = await apiService.updateDocumentation(newDoc, historyId);
+      if (result.historyId) {
+        setHistoryId(result.historyId);
+      }
     } catch (err: any) {
-      setError(err.message || 'Błąd regeneracji makiety.');
-    } finally {
-      setIsLoading(false);
+      setError(err.message || 'Błąd zapisu dokumentacji w bazie.');
     }
   };
 
@@ -169,16 +198,39 @@ export function App() {
 
         <DocumentationPanel
           documentation={documentation}
-          onUpdateDocumentation={setDocumentation}
+          onUpdateDocumentation={handleUpdateDocumentation}
           onRegenerateSection={handleRegenerateSection}
           onExport={handleExport}
           isLoading={isLoading}
         />
 
+        {documentation && !mockup && (
+          <div className="w-full lg:w-[420px] lg:shrink-0 lg:h-full bg-white border-t lg:border-t-0 lg:border-l border-gray-200 p-6 flex flex-col items-center justify-center text-center shadow-lg">
+            <div className="max-w-sm space-y-4">
+              <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto text-2xl font-semibold">
+                UI
+              </div>
+              <h3 className="text-lg font-bold text-gray-900">Makieta UI Gotowa do Generowania</h3>
+              <p className="text-sm text-gray-600">
+                Dokumentacja została wygenerowana i możesz ją edytować lub poprawiać. Gdy będziesz gotowy, kliknij poniższy przycisk, aby wygenerować interaktywną makietę UI na jej podstawie.
+              </p>
+              <button
+                type="button"
+                onClick={handleGenerateMockup}
+                disabled={isLoading}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-semibold py-3 px-4 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                {isLoading ? 'Generowanie makiety...' : 'Generuj makietę'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {mockup && (
           <MockupPanel
             mockup={mockup}
-            onRegenerateMockup={handleRegenerateMockup}
+            onRegenerateMockup={handleGenerateMockup}
             isLoading={isLoading}
           />
         )}
@@ -194,9 +246,10 @@ export function App() {
       <HistoryModal
         isOpen={isHistoryOpen}
         onClose={() => setIsHistoryOpen(false)}
-        onSelect={(doc, mok) => {
+        onSelect={(doc, mok, id) => {
           setDocumentation(doc);
           setMockup(mok);
+          setHistoryId(id);
         }}
       />
 

@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Upload, Sparkles, X, MessageSquare, Settings, Clock } from 'lucide-react';
 
 interface LeftPanelProps {
-  onGenerate: (featureIdea: string, additionalContext: string, generateMockup: boolean, screenshots: File[]) => void;
+  onGenerate: (featureIdea: string, additionalContext: string, screenshots: File[]) => void;
   onAiEditDoc: (instruction: string) => void;
-  onAiEditMockup: (instruction: string) => void;
+  onAiEditMockup: (instruction: string, screenshots: File[]) => void;
   onOpenSettings: () => void;
   onOpenHistory: () => void;
   isLoading: boolean;
@@ -24,12 +24,13 @@ export const LeftPanel: React.FC<LeftPanelProps> = ({
 }) => {
   const [featureIdea, setFeatureIdea] = useState('');
   const [additionalContext, setAdditionalContext] = useState('');
-  const [generateMockup, setGenerateMockup] = useState(true);
   const [screenshots, setScreenshots] = useState<File[]>([]);
   const [screenshotPreviews, setScreenshotPreviews] = useState<string[]>([]);
 
   const [aiDocInstruction, setAiDocInstruction] = useState('');
   const [aiMockupInstruction, setAiMockupInstruction] = useState('');
+  const [mockupEditScreenshots, setMockupEditScreenshots] = useState<File[]>([]);
+  const [mockupEditPreviewUrls, setMockupEditPreviewUrls] = useState<string[]>([]);
 
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
@@ -77,7 +78,7 @@ export const LeftPanel: React.FC<LeftPanelProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!featureIdea.trim()) return;
-    onGenerate(featureIdea, additionalContext, generateMockup, screenshots);
+    onGenerate(featureIdea, additionalContext, screenshots);
   };
 
   const handleDocEditSubmit = (e: React.FormEvent) => {
@@ -87,11 +88,27 @@ export const LeftPanel: React.FC<LeftPanelProps> = ({
     setAiDocInstruction('');
   };
 
+  const handleMockupEditFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const filesArray = Array.from(e.target.files);
+      setMockupEditScreenshots(prev => [...prev, ...filesArray]);
+      const newPreviews = filesArray.map(file => URL.createObjectURL(file));
+      setMockupEditPreviewUrls(prev => [...prev, ...newPreviews]);
+    }
+  };
+
+  const removeMockupEditScreenshot = (index: number) => {
+    setMockupEditScreenshots(prev => prev.filter((_, i) => i !== index));
+    setMockupEditPreviewUrls(prev => prev.filter((_, i) => i !== index));
+  };
+
   const handleMockupEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!aiMockupInstruction.trim()) return;
-    onAiEditMockup(aiMockupInstruction);
+    onAiEditMockup(aiMockupInstruction, mockupEditScreenshots);
     setAiMockupInstruction('');
+    setMockupEditScreenshots([]);
+    setMockupEditPreviewUrls([]);
   };
 
   return (
@@ -158,26 +175,13 @@ export const LeftPanel: React.FC<LeftPanelProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 pt-1">
-          <input
-            type="checkbox"
-            id="generateMockupToggle"
-            checked={generateMockup}
-            onChange={e => setGenerateMockup(e.target.checked)}
-            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
-          />
-          <label htmlFor="generateMockupToggle" className="text-sm font-medium text-gray-800 select-none cursor-pointer">
-            Wygeneruj makietę UI
-          </label>
-        </div>
-
         <button
           type="submit"
           disabled={isLoading || !featureIdea.trim()}
           className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-semibold py-3 px-4 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 text-sm"
         >
           <Sparkles className="w-4 h-4" />
-          {isLoading ? 'Generowanie...' : 'Generuj Dokumentację i Makietę UI'}
+          {isLoading ? 'Generowanie...' : 'Generuj Dokumentację'}
         </button>
       </form>
 
@@ -220,6 +224,37 @@ export const LeftPanel: React.FC<LeftPanelProps> = ({
                   placeholder="np. Dodaj filtr tabeli nad listą w dwóch kolumnach..."
                   className="w-full p-2.5 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-y"
                 />
+
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-[11px] font-semibold text-gray-600">Zrzuty ekranu / Referencje (opcjonalnie)</label>
+                  </div>
+                  <div className="flex justify-center px-3 py-2 border border-gray-300 border-dashed rounded-lg hover:border-indigo-500 transition-colors cursor-pointer bg-gray-50">
+                    <label className="flex items-center gap-2 text-center cursor-pointer w-full justify-center">
+                      <Upload className="h-4 w-4 text-gray-400" />
+                      <span className="text-[11px] text-gray-600 font-medium">Dodaj zrzut ekranu</span>
+                      <input type="file" multiple accept="image/*" onChange={handleMockupEditFileChange} className="sr-only" />
+                    </label>
+                  </div>
+
+                  {mockupEditPreviewUrls.length > 0 && (
+                    <div className="grid grid-cols-4 gap-1.5 mt-2">
+                      {mockupEditPreviewUrls.map((src, index) => (
+                        <div key={index} className="relative group rounded-md overflow-hidden border border-gray-200 aspect-square shadow-xs">
+                          <img src={src} alt="screenshot" className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => removeMockupEditScreenshot(index)}
+                            className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="submit"
                   disabled={isLoading || !aiMockupInstruction.trim()}

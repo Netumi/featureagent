@@ -12,7 +12,7 @@ interface HistoryItem {
 interface HistoryModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelect: (documentation: DocumentationData, mockup: MockupData | null) => void;
+  onSelect: (documentation: DocumentationData, mockup: MockupData | null, id: number) => void;
 }
 
 export const HistoryModal: React.FC<HistoryModalProps> = ({ isOpen, onClose, onSelect }) => {
@@ -56,7 +56,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({ isOpen, onClose, onS
     setError(null);
     try {
       const item = await apiService.getHistoryItem(id);
-      onSelect(item.documentation, item.mockup);
+      onSelect(item.documentation, item.mockup, item.id);
       onClose();
     } catch (err: any) {
       setError(err.message || 'Nie udało się wczytać elementu historii.');

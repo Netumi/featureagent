@@ -22,3 +22,4 @@ Existing TSX Code: {{existingTsx}}
 Existing CSS Code: {{existingCss}}
 User Editing Instruction: {{instruction}}
 Feature Context: {{featureContext}}
+Screenshot Analysis: {{screenshotAnalysis}}

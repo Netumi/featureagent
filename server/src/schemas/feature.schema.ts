@@ -2,8 +2,7 @@ import { z } from 'zod';
 
 export const generateDocSchema = z.object({
   featureIdea: z.string().min(3, 'Feature idea must be at least 3 characters long'),
-  additionalContext: z.string().optional(),
-  generateMockup: z.string().optional().transform(val => val === 'true' || val === '1' || val === true as any)
+  additionalContext: z.string().optional()
 });
 
 export const editDocSchema = z.object({
