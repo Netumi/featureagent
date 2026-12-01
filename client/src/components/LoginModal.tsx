@@ -33,8 +33,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin }) => {
             </div>
           </div>
 
-          <p className="text-sm text-slate-300 mb-6 leading-relaxed">
+          <p className="text-sm text-slate-300 mb-2 leading-relaxed">
             Aby korzystać z generatora dokumentacji i makiet, wprowadź swój klucz API Google Gemini.
+          </p>
+          <p className="text-xs text-slate-400 mb-6">
+            Pobierzesz go z{' '}
+            <a
+              href="https://aistudio.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-400 hover:text-blue-300 underline font-medium transition-colors"
+            >
+              Google AI Studio
+            </a>
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
