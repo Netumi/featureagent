@@ -47,6 +47,7 @@ router.put('/prompts/:filename', async (req: Request, res: Response, next: NextF
 // Generate Documentation & Optional Mockup
 router.post('/generate-documentation', upload.array('screenshots', 5), async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
     const body = generateDocSchema.parse(req.body);
     const files = req.files as Express.Multer.File[] | undefined;
     const images = files ? files.map(f => ({ path: f.path, mimetype: f.mimetype })) : [];
@@ -54,7 +55,8 @@ router.post('/generate-documentation', upload.array('screenshots', 5), async (re
     const documentation = await documentationService.generateDocumentation(
       body.featureIdea,
       body.additionalContext || '',
-      images
+      images,
+      apiKey
     );
 
     let mockup = null;
@@ -62,12 +64,12 @@ router.post('/generate-documentation', upload.array('screenshots', 5), async (re
       let screenshotAnalysis = '';
       if (images.length > 0) {
         try {
-          screenshotAnalysis = await documentationService.analyzeScreenshots(images);
+          screenshotAnalysis = await documentationService.analyzeScreenshots(images, apiKey);
         } catch (e) {
           console.error('Screenshot analysis error:', e);
         }
       }
-      mockup = await mockupService.generateMockup(documentation, screenshotAnalysis, images);
+      mockup = await mockupService.generateMockup(documentation, screenshotAnalysis, images, apiKey);
     }
 
     res.json({
@@ -83,8 +85,9 @@ router.post('/generate-documentation', upload.array('screenshots', 5), async (re
 // Edit Documentation with AI
 router.post('/edit-documentation', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
     const body = editDocSchema.parse(req.body);
-    const updatedDoc = await documentationService.editDocumentation(body.documentation, body.instruction);
+    const updatedDoc = await documentationService.editDocumentation(body.documentation, body.instruction, apiKey);
     res.json({
       success: true,
       documentation: updatedDoc
@@ -97,8 +100,9 @@ router.post('/edit-documentation', async (req: Request, res: Response, next: Nex
 // Regenerate Single Section
 router.post('/regenerate-section', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
     const body = regenerateSectionSchema.parse(req.body);
-    const updatedSectionValue = await documentationService.regenerateSection(body.sectionKey, body.documentation);
+    const updatedSectionValue = await documentationService.regenerateSection(body.sectionKey, body.documentation, apiKey);
     res.json({
       success: true,
       sectionKey: body.sectionKey,
@@ -112,6 +116,7 @@ router.post('/regenerate-section', async (req: Request, res: Response, next: Nex
 // Generate Mockup standalone
 router.post('/generate-mockup', upload.array('screenshots', 5), async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
     const documentation = req.body.documentation ? JSON.parse(req.body.documentation) : null;
     if (!documentation) {
       return res.status(400).json({ success: false, error: 'Documentation is required for mockup generation.' });
@@ -122,10 +127,10 @@ router.post('/generate-mockup', upload.array('screenshots', 5), async (req: Requ
 
     let screenshotAnalysis = '';
     if (images.length > 0) {
-      screenshotAnalysis = await documentationService.analyzeScreenshots(images);
+      screenshotAnalysis = await documentationService.analyzeScreenshots(images, apiKey);
     }
 
-    const mockup = await mockupService.generateMockup(documentation, screenshotAnalysis, images);
+    const mockup = await mockupService.generateMockup(documentation, screenshotAnalysis, images, apiKey);
     res.json({
       success: true,
       mockup
@@ -138,12 +143,14 @@ router.post('/generate-mockup', upload.array('screenshots', 5), async (req: Requ
 // Edit Mockup with AI
 router.post('/edit-mockup', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const apiKey = req.headers['x-gemini-api-key'] as string;
     const body = editMockupSchema.parse(req.body);
     const updatedMockup = await mockupService.editMockup(
       body.existingTsx,
       body.existingCss || '',
       body.instruction,
-      body.featureContext || ''
+      body.featureContext || '',
+      apiKey
     );
     res.json({
       success: true,

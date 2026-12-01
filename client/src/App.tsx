@@ -4,16 +4,34 @@ import { LeftPanel } from './components/LeftPanel';
 import { DocumentationPanel } from './components/DocumentationPanel';
 import { MockupPanel } from './components/MockupPanel';
 import { SettingsModal } from './components/SettingsModal';
+import { LoginModal } from './components/LoginModal';
 import { DocumentationData, MockupData } from './types';
 import { apiService } from './services/api.service';
 import { AlertCircle, Sparkles } from 'lucide-react';
 
 export function App() {
+  const [apiKey, setApiKey] = useState<string | null>(() => localStorage.getItem('gemini_api_key'));
   const [documentation, setDocumentation] = useState<DocumentationData | null>(null);
   const [mockup, setMockup] = useState<MockupData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const handleLogin = (key: string) => {
+    localStorage.setItem('gemini_api_key', key);
+    setApiKey(key);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('gemini_api_key');
+    setApiKey(null);
+    setDocumentation(null);
+    setMockup(null);
+  };
+
+  if (!apiKey) {
+    return <LoginModal onLogin={handleLogin} />;
+  }
 
   const handleGenerate = async (
     featureIdea: string,
@@ -120,7 +138,7 @@ export function App() {
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-gray-100 font-sans relative">
-      <Header />
+      <Header onLogout={handleLogout} />
 
       {error && (
         <div className="bg-red-50 border-b border-red-200 px-6 py-3 flex items-center justify-between text-red-700 text-sm shrink-0">

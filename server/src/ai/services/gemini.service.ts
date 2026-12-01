@@ -14,17 +14,10 @@ if (fs.existsSync(serverEnvPath)) {
 }
 
 export class GeminiService {
-  private genAI: GoogleGenerativeAI;
   private primaryModel: string;
   private fallbackModels: string[];
 
   constructor() {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      console.warn('WARNING: GEMINI_API_KEY is not set in environment variables.');
-    }
-    this.genAI = new GoogleGenerativeAI(apiKey || 'dummy-key');
-
     // Read models from environment (GEMINI_MODELS or GEMINI_MODEL comma-separated list).
     const modelsEnv = process.env.GEMINI_MODELS || process.env.GEMINI_MODEL;
     if (modelsEnv) {
@@ -36,11 +29,21 @@ export class GeminiService {
         'gemini-3.5-flash-lite'
       ];
     }
-    this.primaryModel = this.fallbackModels[0] || 'gemini-3.1-flash-lite';
     this.primaryModel = this.fallbackModels[0] || 'gemini-3.6-flash';
 
     console.log(`[GeminiService] Configured Primary Model: ${this.primaryModel}`);
     console.log(`[GeminiService] Fallback Chain: ${this.fallbackModels.join(', ')}`);
+  }
+
+  private getClient(customApiKey?: string): GoogleGenerativeAI {
+    const key = (customApiKey && customApiKey !== 'nimda' && customApiKey.trim() !== '')
+      ? customApiKey
+      : process.env.GEMINI_API_KEY;
+
+    if (!key) {
+      throw new Error('GEMINI_API_KEY is not configured and no valid API key provided.');
+    }
+    return new GoogleGenerativeAI(key);
   }
 
   public async generateText(
@@ -49,11 +52,14 @@ export class GeminiService {
     options?: {
       jsonSchema?: any;
       maxOutputTokens?: number;
-    }
+    },
+    customApiKey?: string
   ): Promise<string> {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      throw new Error('GEMINI_API_KEY is not configured on the backend. Please check your .env file.');
+    let genAI: GoogleGenerativeAI;
+    try {
+      genAI = this.getClient(customApiKey);
+    } catch (err: any) {
+      throw new Error(err.message || 'API key is not configured.');
     }
 
     let lastError: any = null;
@@ -74,7 +80,7 @@ export class GeminiService {
             generationConfig.responseSchema = options.jsonSchema;
           }
 
-          const model = this.genAI.getGenerativeModel({
+          const model = genAI.getGenerativeModel({
             model: modelName,
             generationConfig
           });

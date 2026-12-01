@@ -26,7 +26,8 @@ export class MockupService {
   public async generateMockup(
     doc: DocumentationData,
     screenshotAnalysis: string,
-    images?: { path: string; mimetype: string }[]
+    images?: { path: string; mimetype: string }[],
+    apiKey?: string
   ): Promise<MockupResult> {
     const prompt = await promptLoader.loadPrompt('mockup-generation.md', {
       featureName: doc.featureName,
@@ -41,7 +42,7 @@ export class MockupService {
     const rawResponse = await geminiService.generateText(prompt, images, {
       jsonSchema: MOCKUP_JSON_SCHEMA,
       maxOutputTokens: 16384
-    });
+    }, apiKey);
     const parsed = geminiService.extractJson(rawResponse);
     return {
       tsxCode: parsed.tsxCode || '// Brak kodu TSX',
@@ -53,7 +54,8 @@ export class MockupService {
     existingTsx: string,
     existingCss: string,
     instruction: string,
-    featureContext: string
+    featureContext: string,
+    apiKey?: string
   ): Promise<MockupResult> {
     const prompt = await promptLoader.loadPrompt('mockup-editing.md', {
       existingTsx,
@@ -65,7 +67,7 @@ export class MockupService {
     const rawResponse = await geminiService.generateText(prompt, undefined, {
       jsonSchema: MOCKUP_JSON_SCHEMA,
       maxOutputTokens: 16384
-    });
+    }, apiKey);
     const parsed = geminiService.extractJson(rawResponse);
     return {
       tsxCode: parsed.tsxCode || existingTsx,

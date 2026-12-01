@@ -49,22 +49,23 @@ const DOCUMENTATION_JSON_SCHEMA = {
 };
 
 export class DocumentationService {
-  public async analyzeScreenshots(images: { path: string; mimetype: string }[]): Promise<string> {
+  public async analyzeScreenshots(images: { path: string; mimetype: string }[], apiKey?: string): Promise<string> {
     if (!images || images.length === 0) return 'Brak zrzutów ekranu.';
     const prompt = await promptLoader.loadPrompt('screenshot-analysis.md');
-    const result = await geminiService.generateText(prompt, images);
+    const result = await geminiService.generateText(prompt, images, undefined, apiKey);
     return result;
   }
 
   public async generateDocumentation(
     featureIdea: string,
     additionalContext: string,
-    images: { path: string; mimetype: string }[]
+    images: { path: string; mimetype: string }[],
+    apiKey?: string
   ): Promise<DocumentationData> {
     let screenshotAnalysis = 'Brak analizy zrzutów ekranu.';
     if (images && images.length > 0) {
       try {
-        screenshotAnalysis = await this.analyzeScreenshots(images);
+        screenshotAnalysis = await this.analyzeScreenshots(images, apiKey);
       } catch (err) {
         console.error('Screenshot analysis failed, proceeding without it:', err);
       }
@@ -79,14 +80,15 @@ export class DocumentationService {
     const rawResponse = await geminiService.generateText(prompt, images, {
       jsonSchema: DOCUMENTATION_JSON_SCHEMA,
       maxOutputTokens: 16384
-    });
+    }, apiKey);
     const parsedData = geminiService.extractJson(rawResponse);
     return parsedData as DocumentationData;
   }
 
   public async editDocumentation(
     existingDocumentation: DocumentationData,
-    instruction: string
+    instruction: string,
+    apiKey?: string
   ): Promise<DocumentationData> {
     const prompt = await promptLoader.loadPrompt('documentation-editing.md', {
       existingDocumentation: JSON.stringify(existingDocumentation, null, 2),
@@ -96,14 +98,15 @@ export class DocumentationService {
     const rawResponse = await geminiService.generateText(prompt, undefined, {
       jsonSchema: DOCUMENTATION_JSON_SCHEMA,
       maxOutputTokens: 16384
-    });
+    }, apiKey);
     const parsedData = geminiService.extractJson(rawResponse);
     return parsedData as DocumentationData;
   }
 
   public async regenerateSection(
     sectionKey: string,
-    existingDocumentation: DocumentationData
+    existingDocumentation: DocumentationData,
+    apiKey?: string
   ): Promise<any> {
     const prompt = await promptLoader.loadPrompt('section-regeneration.md', {
       sectionKey,
@@ -112,7 +115,7 @@ export class DocumentationService {
 
     const rawResponse = await geminiService.generateText(prompt, undefined, {
       maxOutputTokens: 16384
-    });
+    }, apiKey);
     const parsedData = geminiService.extractJson(rawResponse);
     return parsedData.sectionValue !== undefined ? parsedData.sectionValue : parsedData;
   }
