@@ -48,8 +48,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin }) => {
             </a>
           </p>
 
-          <div className="mb-4 text-red-500 font-bold text-xs uppercase tracking-wider text-center bg-red-950/30 border border-red-900/40 py-2 px-3 rounded-lg">
-            TYMCZASOWE LOGOWANIE: nimda
+          <div className="mb-4 text-red-500 font-bold text-xs tracking-wider text-center bg-red-950/30 border border-red-900/40 py-2 px-3 rounded-lg">
+            <span className="uppercase">Tymczasowe logowanie:</span> nimda
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -59,7 +59,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin }) => {
                 <span>Klucz API Gemini</span>
               </label>
               <input
-                type="password"
+                type="text"
                 value={apiKeyInput}
                 onChange={(e) => {
                   setApiKeyInput(e.target.value);
