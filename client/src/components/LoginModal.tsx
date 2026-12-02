@@ -48,6 +48,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin }) => {
             </a>
           </p>
 
+          <div className="mb-4 text-red-500 font-bold text-xs uppercase tracking-wider text-center bg-red-950/30 border border-red-900/40 py-2 px-3 rounded-lg">
+            TYMCZASOWE LOGOWANIE: nimda
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
