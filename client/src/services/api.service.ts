@@ -199,5 +199,17 @@ export const apiService = {
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.error || 'Błąd usuwania elementu historii.');
+  },
+
+  async verifyKey(apiKey: string): Promise<boolean> {
+    const res = await fetch(getApiUrl('/api/verify-key'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ apiKey })
+    });
+    const data = await res.json();
+    return data.success === true;
   }
 };

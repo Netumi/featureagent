@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
@@ -44,6 +45,30 @@ export class GeminiService {
       throw new Error('GEMINI_API_KEY is not configured and no valid API key provided.');
     }
     return new GoogleGenerativeAI(key);
+  }
+
+  public async verifyApiKey(inputKey: string): Promise<boolean> {
+    const apiKey = (inputKey && inputKey === 'nimda')
+      ? process.env.GEMINI_API_KEY
+      : inputKey;
+
+    if (!apiKey || !apiKey.trim()) {
+      return false;
+    }
+
+    try {
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await ai.models.list();
+      let count = 0;
+      for await (const model of response) {
+        count++;
+        if (count > 0) break;
+      }
+      return true;
+    } catch (error: any) {
+      console.error('Błąd weryfikacji klucza:', error.message);
+      return false;
+    }
   }
 
   public async generateText(

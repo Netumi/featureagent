@@ -3,11 +3,29 @@ import { upload } from '../middleware/upload.middleware';
 import { documentationService } from '../ai/services/documentation.service';
 import { mockupService } from '../ai/services/mockup.service';
 import { promptLoader } from '../ai/services/prompt-loader.service';
+import { geminiService } from '../ai/services/gemini.service';
 import { generateDocSchema, editDocSchema, regenerateSectionSchema, editMockupSchema } from '../schemas/feature.schema';
 import { ExportUtil } from '../utils/export.util';
 import { dbService } from '../services/db.service';
 
 const router = Router();
+
+// Verify API Key or Login password
+router.post('/verify-key', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { apiKey } = req.body;
+    if (!apiKey) {
+      return res.status(400).json({ success: false, error: 'API key is required.' });
+    }
+    const isValid = await geminiService.verifyApiKey(apiKey);
+    if (!isValid) {
+      return res.status(401).json({ success: false, error: 'Nieprawidłowe logowanie' });
+    }
+    res.json({ success: true });
+  } catch (error) {
+    res.status(401).json({ success: false, error: 'Nieprawidłowe logowanie' });
+  }
+});
 
 // Get list of prompts
 router.get('/prompts', async (req: Request, res: Response, next: NextFunction) => {

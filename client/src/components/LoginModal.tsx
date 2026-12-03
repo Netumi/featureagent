@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Key, Sparkles, ShieldAlert, ArrowRight } from 'lucide-react';
+import { Key, Sparkles, ShieldAlert, ArrowRight, Loader2 } from 'lucide-react';
+import { apiService } from '../services/api.service';
 
 interface LoginModalProps {
   onLogin: (apiKey: string) => void;
@@ -8,15 +9,31 @@ interface LoginModalProps {
 export const LoginModal: React.FC<LoginModalProps> = ({ onLogin }) => {
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = apiKeyInput.trim();
     if (!trimmed) {
       setError('Proszę wpisać klucz API.');
       return;
     }
-    onLogin(trimmed);
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const isValid = await apiService.verifyKey(trimmed);
+      if (!isValid) {
+        setError('Nieprawidłowe logowanie');
+        setIsLoading(false);
+        return;
+      }
+      onLogin(trimmed);
+    } catch (err: any) {
+      setError('Nieprawidłowe logowanie');
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -66,7 +83,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin }) => {
                   if (error) setError('');
                 }}
                 placeholder="np. AIzaSy..."
-                className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm font-mono transition-all"
+                disabled={isLoading}
+                className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm font-mono transition-all disabled:opacity-50"
                 autoFocus
               />
             </div>
@@ -80,10 +98,20 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin }) => {
 
             <button
               type="submit"
-              className="w-full mt-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition-all text-sm group"
+              disabled={isLoading}
+              className="w-full mt-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium py-3 px-4 rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition-all text-sm group disabled:opacity-50"
             >
-              <span>Zaloguj się</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Weryfikowanie klucza...</span>
+                </>
+              ) : (
+                <>
+                  <span>Zaloguj się</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </>
+              )}
             </button>
           </form>
         </div>
